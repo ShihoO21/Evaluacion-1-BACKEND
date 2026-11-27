@@ -141,3 +141,7 @@ REST_FRAMEWORK = {
     'DATE_FORMAT': '%d-%m-%Y',
     'DATE_INPUT_FORMATS': ['%d-%m-%Y', 'iso-8601'],
 }
+
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/transporte/gestion/vehiculos/'
+LOGOUT_REDIRECT_URL = '/'

@@ -1,180 +1,594 @@
-# Gestión de Transporte - API REST
 
-API REST desarrollada con **Django** y **Django REST Framework** para digitalizar
-la gestión de rutas y viajes de una empresa de transporte. Centraliza conductores,
-vehículos, rutas, viajes, historial de cambios de estado e incidencias, y expone
-operaciones CRUD completas sobre cada entidad.
+# Sistema de Gestión de Transporte
 
-## Tecnologías
+## Evaluación N.° 3 - Programación Backend
 
-- Python 3.10 o superior
-- Django
-- Django REST Framework
-- MySQL 8 (por ejemplo, mediante WAMP)
-- PyMySQL
-- python-decouple (variables de entorno)
+Sistema web desarrollado con Django y Django REST Framework para centralizar y digitalizar los procesos administrativos de una empresa de transporte.
 
-## Modelo de datos
+La aplicación permite gestionar usuarios, conductores, vehículos, rutas, viajes, historial de cambios de estado e incidencias mediante una interfaz web y una API REST.
+
+Esta tercera evaluación incorpora un CRUD web completo mediante vistas basadas en clases (CBV), formularios personalizados, autenticación de usuarios y navegación entre las diferentes secciones del sistema, manteniendo las funcionalidades desarrolladas en las evaluaciones anteriores.
+
+---
+
+## 1. Tecnologías utilizadas
+
+- Python.
+- Django.
+- Django REST Framework.
+- MySQL 8.
+- WampServer.
+- PyMySQL.
+- Python-decouple.
+- HTML5.
+- CSS3.
+- Bootstrap 5.3.2.
+- Git y GitHub.
+- Visual Studio Code.
+
+---
+
+## 2. Modelo de datos
+
+El sistema cuenta con siete entidades relacionadas entre sí.
 
 | Entidad | Descripción |
 |---|---|
-| Usuario | Usuario personalizado con rol (Administrador, Operador, Conductor) |
-| Conductor | Datos del conductor y su licencia |
-| Vehículo | Patente, marca, modelo, capacidad y estado |
-| Ruta | Origen, destino, distancia y duración estimada; puede ser pública o privada |
-| Viaje | Une ruta, vehículo y conductor, con fechas, pasajeros y estado |
-| Historial de estado de viaje | Registro de cada cambio de estado, para auditoría |
-| Incidencia | Eventos excepcionales asociados a un viaje |
+| Usuario | Usuario personalizado con roles de administrador, operador y conductor. |
+| Conductor | Información personal del conductor, identificación y licencia. |
+| Vehiculo | Registro de patente, marca, modelo, capacidad y estado operativo. |
+| Ruta | Origen, destino, distancia y duración estimada del recorrido. |
+| Viaje | Asociación entre una ruta, un vehículo y un conductor. |
+| HistorialEstadoViaje | Registro de cambios de estado de los viajes. |
+| Incidencia | Registro de acontecimientos excepcionales asociados a los viajes. |
 
-## Instalación
+La entidad Viaje constituye uno de los elementos centrales del sistema, debido a que relaciona los recursos necesarios para realizar una operación de transporte.
 
-1. Clonar el repositorio y entrar a la carpeta del proyecto.
+---
 
-2. Crear y activar el ambiente virtual:
-   ```
-   python -m venv GestionTransporte
-   GestionTransporte\Scripts\activate
-   ```
+## 3. Instalación y configuración
 
-3. Instalar las dependencias:
-   ```
-   pip install -r requirements.txt
-   ```
+### 3.1. Clonar el repositorio
 
-4. Crear la base de datos, el usuario y los permisos. Abrir phpMyAdmin con el
-   usuario `root`, ir a la pestaña **SQL** y ejecutar el contenido de
-   `sql/bdgestion.sql`.
+```bash
+git clone https://github.com/ShihoO21/Evaluacion-1-BACKEND.git
+cd Evaluacion-1-BACKEND
+```
 
-5. Copiar `.env.example` como `.env` y completar los valores:
-   ```
-   SECRET_KEY='una_clave_secreta'
-   DEBUG=True
-   DB_NAME=transporte_db
-   DB_USER=transporte_user
-   DB_PASSWORD=la_contraseña_definida_en_el_script_sql
-   DB_HOST=localhost
-   DB_PORT=3306
-   ```
-   Para generar una SECRET_KEY:
-   ```
-   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-   ```
+### 3.2. Crear el entorno virtual
 
-6. Aplicar las migraciones:
-   ```
-   python manage.py migrate
-   ```
+```powershell
+python -m venv GestionTransporte
+```
 
-7. Crear un superusuario:
-   ```
-   python manage.py createsuperuser
-   ```
+Activar el entorno virtual desde PowerShell:
 
-8. (Opcional) Cargar datos de prueba, con al menos 50 registros por tabla:
-   ```
-   python manage.py poblar_datos
-   ```
-   Opciones: `--cantidad 100` para generar más registros y `--limpiar` para
-   borrar los datos anteriores antes de poblar (no elimina superusuarios).
-   Los usuarios generados tienen la contraseña `Clave12345`.
+```powershell
+.\GestionTransporte\Scripts\Activate.ps1
+```
 
-9. Levantar el servidor:
-   ```
-   python manage.py runserver
-   ```
+En caso de que PowerShell bloquee la ejecución:
 
-## Uso
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+### 3.3. Instalar las dependencias
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 3.4. Iniciar MySQL
+
+1. Abrir WampServer.
+2. Iniciar los servicios.
+3. Comprobar que MySQL se encuentre en ejecución.
+4. Acceder a phpMyAdmin.
+5. Ejecutar el contenido del archivo:
+
+```text
+sql/bdgestion.sql
+```
+
+Este script contiene las instrucciones necesarias para crear la base de datos, el usuario y los permisos correspondientes.
+
+### 3.5. Configurar las variables de entorno
+
+Copiar el archivo `.env.example` como `.env`.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configurar las siguientes variables:
+
+```env
+SECRET_KEY=clave_secreta_de_desarrollo
+DEBUG=True
+DB_NAME=transporte_db
+DB_USER=transporte_user
+DB_PASSWORD=contraseña_definida_en_el_script_sql
+DB_HOST=localhost
+DB_PORT=3306
+```
+
+Para generar una clave secreta de Django:
+
+```powershell
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Las variables deben coincidir con la configuración de MySQL.
+
+El archivo `.env` corresponde a la configuración local del proyecto. No deben publicarse credenciales reales ni claves utilizadas en otros sistemas.
+
+### 3.6. Aplicar las migraciones
+
+```powershell
+python manage.py migrate
+```
+
+### 3.7. Crear un superusuario
+
+```powershell
+python manage.py createsuperuser
+```
+
+El superusuario permite acceder al sistema de gestión y al panel administrativo de Django.
+
+### 3.8. Cargar datos de prueba
+
+De manera opcional, se pueden generar registros ficticios mediante el siguiente comando:
+
+```powershell
+python manage.py poblar_datos
+```
+
+Para indicar una cantidad personalizada:
+
+```powershell
+python manage.py poblar_datos --cantidad 100
+```
+
+El comando también dispone de la opción `--limpiar`, que elimina los datos anteriores antes de generar nuevos registros.
+
+Esta opción debe utilizarse únicamente en una base de datos de prueba.
+
+### 3.9. Comprobar el proyecto
+
+```powershell
+python manage.py check
+```
+
+### 3.10. Iniciar el servidor
+
+```powershell
+python manage.py runserver
+```
+
+La aplicación estará disponible en:
+
+http://127.0.0.1:8000/
+
+WampServer debe mantenerse en ejecución durante el funcionamiento de la aplicación.
+
+---
+
+## 4. Acceso al sistema
 
 | Sección | URL |
 |---|---|
-| Portada | http://127.0.0.1:8000/ |
+| Página de bienvenida | http://127.0.0.1:8000/ |
+| Inicio de sesión | http://127.0.0.1:8000/login/ |
+| Sistema de gestión | http://127.0.0.1:8000/transporte/gestion/vehiculos/ |
 | API REST | http://127.0.0.1:8000/transporte/ |
-| Panel de administración | http://127.0.0.1:8000/admin/ |
+| Administración Django | http://127.0.0.1:8000/admin/ |
 
-## Endpoints
+La página de bienvenida es de acceso público.
 
-Base: `http://127.0.0.1:8000/transporte/`
+Para utilizar las funcionalidades administrativas del sistema se requiere una cuenta autorizada.
 
-| Recurso | Ruta |
+---
+
+## 5. CRUD mediante vistas basadas en clases (CBV)
+
+Durante la tercera evaluación se incorporaron las vistas genéricas nativas de Django para realizar las operaciones CRUD desde una interfaz web.
+
+| Vista | Funcionalidad |
 |---|---|
-| Usuarios | `/usuarios/` |
-| Conductores | `/conductores/` |
-| Vehículos | `/vehiculos/` |
-| Rutas | `/rutas/` |
-| Viajes | `/viajes/` |
-| Historial de viajes | `/historial-viajes/` |
-| Incidencias | `/incidencias/` |
+| ListView | Visualización del listado de registros. |
+| DetailView | Consulta individual de un registro. |
+| CreateView | Creación de nuevos registros. |
+| UpdateView | Modificación de registros existentes. |
+| DeleteView | Eliminación de registros con confirmación previa. |
 
-Cada recurso permite:
+Cada una de las siete entidades dispone de las cinco operaciones, obteniendo un total de 35 vistas CRUD.
 
-| Método | Acción | Ejemplo |
-|---|---|---|
-| GET | Listar | `/rutas/` |
-| GET | Detalle | `/rutas/1/` |
-| POST | Crear | `/rutas/` |
-| PUT | Reemplazar | `/rutas/1/` |
-| PATCH | Modificar parcialmente | `/rutas/1/` |
-| DELETE | Eliminar | `/rutas/1/` |
+### 5.1. Vistas implementadas
 
-### Ejemplo: crear una ruta (POST `/transporte/rutas/`)
+| Entidad | ListView | DetailView | CreateView | UpdateView | DeleteView |
+|---|---|---|---|---|---|
+| Usuario | Sí | Sí | Sí | Sí | Sí |
+| Conductor | Sí | Sí | Sí | Sí | Sí |
+| Vehiculo | Sí | Sí | Sí | Sí | Sí |
+| Ruta | Sí | Sí | Sí | Sí | Sí |
+| Viaje | Sí | Sí | Sí | Sí | Sí |
+| HistorialEstadoViaje | Sí | Sí | Sí | Sí | Sí |
+| Incidencia | Sí | Sí | Sí | Sí | Sí |
+
+### 5.2. Reutilización de código
+
+Para evitar la duplicación de código se implementaron clases base reutilizables:
+
+- CRUDMixin.
+- ListaBase.
+- DetalleBase.
+- CrearBase.
+- EditarBase.
+- EliminarBase.
+
+Estas clases permiten centralizar el comportamiento de las vistas, la generación de enlaces, los mensajes de confirmación y el control de acceso.
+
+Cada entidad dispone de su propia configuración y utiliza las clases correspondientes a las operaciones CRUD.
+
+---
+
+## 6. Rutas del CRUD web
+
+Las rutas del sistema de gestión utilizan el prefijo:
+
+```text
+/transporte/gestion/
+```
+
+De esta manera se mantienen separadas de las rutas correspondientes a la API REST.
+
+### 6.1. Listados por entidad
+
+| Entidad | URL |
+|---|---|
+| Usuarios | /transporte/gestion/usuarios/ |
+| Conductores | /transporte/gestion/conductores/ |
+| Vehículos | /transporte/gestion/vehiculos/ |
+| Rutas | /transporte/gestion/rutas/ |
+| Viajes | /transporte/gestion/viajes/ |
+| Historial de viajes | /transporte/gestion/historial/ |
+| Incidencias | /transporte/gestion/incidencias/ |
+
+### 6.2. Ejemplo de rutas para vehículos
+
+| Operación | URL |
+|---|---|
+| Listar | /transporte/gestion/vehiculos/ |
+| Crear | /transporte/gestion/vehiculos/crear/ |
+| Visualizar | /transporte/gestion/vehiculos/1/ |
+| Modificar | /transporte/gestion/vehiculos/1/editar/ |
+| Eliminar | /transporte/gestion/vehiculos/1/eliminar/ |
+
+El identificador numérico corresponde a la clave primaria del registro.
+
+La misma estructura se utiliza para las demás entidades.
+
+---
+
+## 7. Formularios y widgets
+
+Los formularios se encuentran centralizados en el archivo:
+
+```text
+transporte/forms.py
+```
+
+Se utilizan formularios basados en ModelForm y UserCreationForm, definiendo explícitamente los campos que se presentan al usuario.
+
+### 7.1. Formularios implementados
+
+- UsuarioForm.
+- UsuarioUpdateForm.
+- ConductorForm.
+- VehiculoForm.
+- RutaForm.
+- ViajeForm.
+- HistorialEstadoViajeForm.
+- IncidenciaForm.
+
+La creación y modificación de usuarios utilizan formularios separados para evitar cambios accidentales en sus contraseñas.
+
+### 7.2. Widgets utilizados
+
+| Widget | Funcionalidad |
+|---|---|
+| TextInput | Ingreso de información textual. |
+| NumberInput | Ingreso de valores numéricos. |
+| EmailInput | Ingreso de correo electrónico. |
+| PasswordInput | Ingreso protegido de contraseñas. |
+| DateInput | Selección de fechas. |
+| DateTimeInput | Selección de fecha y hora. |
+| Select | Selección de opciones disponibles. |
+| Textarea | Ingreso de observaciones y descripciones. |
+| CheckboxInput | Selección de valores booleanos. |
+
+Los controles utilizan clases de Bootstrap y atributos HTML personalizados, tales como class, placeholder, rows, min y step.
+
+### 7.3. Validaciones
+
+El formulario de viajes incorpora validaciones adicionales:
+
+- La fecha de llegada no puede ser anterior a la fecha de salida.
+- La cantidad de pasajeros no puede superar la capacidad del vehículo seleccionado.
+
+También se utilizan las validaciones correspondientes a los modelos y formularios de Django.
+
+---
+
+## 8. Interfaz de usuario y navegación
+
+La interfaz web se encuentra desarrollada mediante HTML, CSS y Bootstrap.
+
+Se utiliza un menú lateral que permite acceder a las siete entidades, la API REST y el panel administrativo.
+
+Las operaciones disponibles incluyen:
+
+- Listar registros.
+- Consultar detalles.
+- Crear registros.
+- Editar información.
+- Eliminar registros.
+- Confirmar o cancelar operaciones.
+- Iniciar y cerrar sesión.
+
+El sistema incorpora mensajes de confirmación para informar cuando un registro ha sido creado, modificado o eliminado.
+
+### 8.1. Plantillas HTML
+
+| Archivo | Funcionalidad |
+|---|---|
+| bienvenida.html | Página pública principal. |
+| crud/base.html | Diseño general y menú de navegación. |
+| crud/lista.html | Listado de registros. |
+| crud/detalle.html | Información individual de un registro. |
+| crud/formulario.html | Creación y modificación de registros. |
+| crud/confirmar_eliminar.html | Confirmación previa a la eliminación. |
+| crud/login.html | Inicio de sesión. |
+
+Las plantillas del CRUD se reutilizan entre las diferentes entidades del sistema.
+
+Bootstrap se carga mediante CDN, por lo que se requiere conexión a Internet para visualizar todos sus estilos.
+
+---
+
+## 9. Autenticación y seguridad
+
+El sistema incorpora autenticación mediante las herramientas nativas de Django.
+
+### 9.1. Control de acceso
+
+- La página de bienvenida es pública.
+- El formulario de autenticación permite iniciar sesión.
+- Las vistas CRUD requieren una sesión autenticada.
+- El acceso administrativo se encuentra restringido a superusuarios y usuarios con rol de administrador.
+- Los ViewSets de la API REST incorporan permisos de administrador.
+- El cierre de sesión se realiza mediante una solicitud POST.
+- Los formularios web incorporan protección CSRF.
+- Las contraseñas creadas mediante UsuarioForm utilizan el sistema de hash de Django.
+
+Cuando un usuario intenta acceder al CRUD sin iniciar sesión, el sistema lo redirige al formulario de autenticación.
+
+### 9.2. Integridad de los registros
+
+Las vistas de eliminación gestionan los errores asociados a relaciones protegidas mediante ProtectedError.
+
+También se impide que un administrador elimine su propia cuenta mediante el CRUD web.
+
+Las operaciones de eliminación presentan una pantalla de confirmación antes de ejecutar la acción.
+
+El acceso de demostración corresponde exclusivamente a un entorno académico local.
+
+---
+
+## 10. API REST
+
+La API REST desarrollada durante las evaluaciones anteriores se mantiene integrada en el proyecto.
+
+Se utilizan serializers, ModelViewSet y DefaultRouter para exponer los recursos correspondientes.
+
+URL principal:
+
+```text
+http://127.0.0.1:8000/transporte/
+```
+
+### 10.1. Endpoints disponibles
+
+| Recurso | Endpoint |
+|---|---|
+| Usuarios | /transporte/usuarios/ |
+| Conductores | /transporte/conductores/ |
+| Vehículos | /transporte/vehiculos/ |
+| Rutas | /transporte/rutas/ |
+| Viajes | /transporte/viajes/ |
+| Historial de viajes | /transporte/historial-viajes/ |
+| Incidencias | /transporte/incidencias/ |
+
+### 10.2. Métodos HTTP
+
+| Método | Acción |
+|---|---|
+| GET | Consultar registros. |
+| POST | Crear registros. |
+| PUT | Actualizar completamente un registro. |
+| PATCH | Actualizar parcialmente un registro. |
+| DELETE | Eliminar un registro. |
+
+### 10.3. Ejemplo de creación de una ruta
+
+Solicitud:
+
+```text
+POST /transporte/rutas/
+```
+
+Contenido JSON:
 
 ```json
 {
-  "nombre": "Temuco-Santiago",
-  "origen": "Temuco",
-  "destino": "Santiago",
-  "distancia_km": "680.50",
-  "duracion_estimada_min": 480,
-  "publica": true,
-  "activa": true
+    "nombre": "Temuco-Santiago",
+    "origen": "Temuco",
+    "destino": "Santiago",
+    "distancia_km": "680.50",
+    "duracion_estimada_min": 480,
+    "publica": true,
+    "activa": true
 }
 ```
 
-### Formato de fechas
+La solicitud debe realizarse con una cuenta autorizada y utilizar un nombre de ruta que no genere conflictos con los registros existentes.
 
-- Fecha: `30-05-2028`
-- Fecha y hora: `01-11-2026 08:00:00`
+### 10.4. Formato de fechas de la API
 
-### Orden recomendado para crear datos a mano
+Fecha:
 
-Los viajes dependen de otras tablas, por lo que conviene crear primero
-rutas, vehículos y conductores, luego viajes, y por último incidencias e historial.
-
-## Estructura del proyecto
-
+```text
+30-05-2028
 ```
-.
-├── motor_django/        # Configuración del proyecto (settings, urls)
-├── transporte/          # Aplicación principal
-│   ├── management/      # Comando poblar_datos
-│   ├── migrations/      # Migraciones del modelo de datos
-│   ├── static/          # Estilos CSS
-│   ├── templates/       # Portada, 404 y plantillas de API y admin
-│   ├── admin.py         # Registro de modelos en el admin
-│   ├── models.py        # Modelo de datos
-│   ├── serializers.py   # Serializers de DRF
-│   ├── urls.py          # Rutas de la API (DefaultRouter)
-│   └── views.py         # ModelViewSet
+
+Fecha y hora:
+
+```text
+01-11-2026 08:00:00
+```
+
+---
+
+## 11. Orden recomendado para crear registros
+
+Debido a las relaciones entre las entidades, se recomienda crear los registros en el siguiente orden:
+
+1. Usuarios.
+2. Conductores.
+3. Vehículos.
+4. Rutas.
+5. Viajes.
+6. Historial de viajes.
+7. Incidencias.
+
+Este orden facilita la asignación de las relaciones necesarias para registrar viajes y sus acontecimientos asociados.
+
+---
+
+## 12. Estructura del proyecto
+
+```text
+Evaluacion-1-BACKEND/
+│
+├── motor_django/
+│   ├── settings.py
+│   ├── urls.py
+│   ├── asgi.py
+│   └── wsgi.py
+│
+├── transporte/
+│   ├── management/
+│   ├── migrations/
+│   ├── static/
+│   ├── templates/
+│   │   ├── admin/
+│   │   ├── rest_framework/
+│   │   ├── crud/
+│   │   │   ├── base.html
+│   │   │   ├── lista.html
+│   │   │   ├── detalle.html
+│   │   │   ├── formulario.html
+│   │   │   ├── confirmar_eliminar.html
+│   │   │   └── login.html
+│   │   ├── bienvenida.html
+│   │   └── 404.html
+│   ├── admin.py
+│   ├── apps.py
+│   ├── forms.py
+│   ├── models.py
+│   ├── serializers.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+│
 ├── sql/
-│   └── bdgestion.sql    # Base de datos, usuario y permisos
-├── .env.example         # Plantilla de variables de entorno
+│   └── bdgestion.sql
+│
+├── .env.example
+├── .gitignore
 ├── manage.py
 ├── requirements.txt
-└── README.md
+├── Manual_Gestion_Transporte_Final.pdf
+└── readme.md
 ```
 
-## Variables de entorno
+---
 
-## Variables de entorno
+## 13. Pruebas de funcionamiento
 
-El archivo `.env` se incluye en el repositorio, como pide la evaluación, con la
-SECRET_KEY y los datos de conexión a la base de datos de desarrollo. En un
-proyecto real este archivo no se sube; se usa la plantilla `.env.example`.
+Se realizaron pruebas manuales mediante el navegador y los registros del servidor de desarrollo de Django.
+
+Las evidencias documentan:
+
+- Página pública de bienvenida.
+- Inicio de sesión.
+- Navegación entre pantallas.
+- ListView de las siete entidades.
+- CreateView de vehículos.
+- DetailView de vehículos.
+- UpdateView de vehículos.
+- DeleteView de vehículos.
+- Funcionamiento de la API REST.
+- Cierre de sesión.
+- Redirección ante accesos sin autenticación.
+
+### 13.1. Prueba del ciclo CRUD
+
+Para comprobar el funcionamiento del CRUD se utilizó un vehículo ficticio con patente TEST26, marca Toyota y modelo Coaster.
+
+Inicialmente, el vehículo fue registrado con una capacidad de 30 pasajeros.
+
+Posteriormente, se consultó su información individual y se modificó la capacidad a 40 pasajeros.
+
+Finalmente, se realizó su eliminación mediante la pantalla de confirmación.
+
+Las operaciones fueron verificadas mediante las interfaces web y los registros HTTP del servidor.
+
+### 13.2. Códigos HTTP observados
+
+| Código | Descripción |
+|---|---|
+| 200 | Solicitud procesada correctamente. |
+| 302 | Redirección después de una operación o autenticación. |
+
+---
+
+## 14. Evidencias de la evaluación
+
+El documento de evidencias contiene las capturas del navegador, las URLs correspondientes y los registros del servidor Django.
+
+Las imágenes se encuentran acompañadas de explicaciones sobre las funcionalidades implementadas.
+
+[Ver Manual de Vistas y Evidencias en PDF](./Manual_vistas.pdf)
+
+---
+
+## 15. Conclusión
+
+El desarrollo del sistema de gestión de transporte permitió complementar la API REST existente mediante interfaces web funcionales y operaciones CRUD implementadas con herramientas nativas de Django.
+
+La incorporación de formularios personalizados, vistas basadas en clases, mecanismos de autenticación y navegación permite centralizar la administración de las entidades que componen el sistema.
+
+La aplicación conserva las funcionalidades de las evaluaciones anteriores y proporciona una interfaz que facilita la gestión de los registros almacenados en MySQL.
+
+---
 
 ## Autor
 
-Sebastian Parra
-
-Asignatura: Programación Backend
-Docente: Erick Bailey Rebolledo
-Evaluación N.° 2 - Desarrollo de API REST con Django REST Framework
+**Estudiante:** Sebastian Parra
+**Asignatura:** Programación Backend
+**Docente:** Erick Bailey Rebolledo
+**Evaluación:** N.° 3 - CRUD manual y navegación dentro de la aplicación.
+**Fecha:** 27 de noviembre de 2026.

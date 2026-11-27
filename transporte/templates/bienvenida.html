@@ -1,45 +1,110 @@
-{% load static %}
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Gestión de Transporte</title>
-    
-    <!-- Carga de Bootstrap para que funcionen las clases que usaste -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Carga de tu CSS (descomenta y ajusta el nombre si tienes estilos extra) -->
-    <!-- <link rel="stylesheet" href="{% static 'transporte/css/estilo_admin.css' %}"> -->
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f4f6f8;
+        }
+    </style>
 </head>
-<body class="bg-light">
 
-    <!-- Barra de navegación -->
-    <nav class="navbar navbar-dark bg-dark shadow-sm">
-        <div class="container">
-            <span class="navbar-brand mb-0 h1">Sistema de Transporte</span>
-        </div>
-    </nav>
+<body>
 
-    <!-- Contenedor principal -->
-    <div class="container mt-5">
-        <div class="p-5 text-center bg-white rounded-4 shadow-sm border">
-            <h1 class="display-5 fw-bold text-primary mb-3">GESTIÓN DE TRANSPORTE</h1>
-            <h2 class="h4 text-secondary">¡Bienvenido a la gestión de transporte!</h2>
-            
+<nav class="navbar navbar-dark bg-dark">
+
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">
+            Sistema de Transporte
+        </a>
+    </div>
+
+</nav>
+
+<div class="container mt-5">
+
+    <div class="card shadow-sm rounded-4">
+
+        <div class="card-body text-center p-5">
+
+            <h1 class="text-primary fw-bold mb-3">
+                GESTIÓN DE TRANSPORTE
+            </h1>
+
+            <h5 class="text-secondary">
+                ¡Bienvenido a la gestión de transporte!
+            </h5>
+
             <hr class="my-4">
-            
-            <p class="lead">
-                Sistema centralizado para la administración de vehículos, choferes y rutas.
+
+            <p class="text-secondary">
+                Sistema centralizado para la administración
+                de usuarios, conductores, vehículos, rutas,
+                viajes e incidencias.
             </p>
 
-            <!-- Botones de acción -->
-            <div class="mt-4">
-                <a href="{% url 'ruta-list' %}" class="btn btn-primary btn-lg mx-2">Ver Rutas</a>
-                <a href="{% url 'admin:index' %}" class="btn btn-outline-secondary btn-lg mx-2">Configuración</a>
-            </div>
+            {% if user.is_authenticated %}
+
+                <p class="fw-bold">
+                    Bienvenido, {{ user.username }}
+                </p>
+
+                <a href="{% url 'vehiculo_lista' %}"
+                   class="btn btn-primary btn-lg m-1">
+                    Ingresar al sistema
+                </a>
+
+                <a href="/transporte/"
+                   class="btn btn-outline-primary btn-lg m-1">
+                    API REST
+                </a>
+
+                {% if user.is_staff %}
+
+                    <a href="/admin/"
+                       class="btn btn-outline-secondary btn-lg m-1">
+                        Administración
+                    </a>
+
+                {% endif %}
+
+                <form method="post"
+                      action="{% url 'logout' %}"
+                      class="mt-4">
+
+                    {% csrf_token %}
+
+                    <button type="submit"
+                            class="btn btn-outline-danger">
+                        Cerrar sesión
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'login' %}"
+                   class="btn btn-primary btn-lg">
+                    Iniciar sesión
+                </a>
+
+            {% endif %}
+
         </div>
+
     </div>
+
+</div>
 
 </body>
 </html>
