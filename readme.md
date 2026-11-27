@@ -73,69 +73,102 @@ En caso de que PowerShell bloquee la ejecución:
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
+Posteriormente, ejecutar nuevamente el comando de activación.
+
 ### 3.3. Instalar las dependencias
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-### 3.4. Iniciar MySQL
+### 3.4. Configurar MySQL
 
 1. Abrir WampServer.
 2. Iniciar los servicios.
 3. Comprobar que MySQL se encuentre en ejecución.
-4. Acceder a phpMyAdmin.
-5. Ejecutar el contenido del archivo:
+4. Acceder a phpMyAdmin con una cuenta que tenga permisos administrativos.
+5. Ejecutar el contenido del siguiente archivo:
 
 ```text
 sql/bdgestion.sql
 ```
 
-Este script contiene las instrucciones necesarias para crear la base de datos, el usuario y los permisos correspondientes.
+El script SQL contiene las instrucciones necesarias para:
+
+- Crear la base de datos transporte_db.
+- Crear el usuario específico de la aplicación.
+- Asignar los permisos correspondientes sobre la base de datos.
+- Actualizar los privilegios.
+
+El script también se entrega mediante la plataforma de evaluación con el nombre bdgestion.pdf, de acuerdo con las instrucciones de entrega.
+
+Para ejecutar dicha copia, se debe recuperar su extensión original .sql.
 
 ### 3.5. Configurar las variables de entorno
 
-Copiar el archivo `.env.example` como `.env`.
+Por motivos de seguridad y de acuerdo con las instrucciones de la evaluación, el archivo .env no se encuentra incluido en el repositorio de GitHub.
 
-```powershell
-Copy-Item .env.example .env
+Este archivo se entrega por separado mediante la plataforma de evaluación con el nombre:
+
+```text
+.env.pdf
 ```
 
-Configurar las siguientes variables:
+Para configurar la aplicación:
 
-```env
-SECRET_KEY=clave_secreta_de_desarrollo
-DEBUG=True
-DB_NAME=transporte_db
-DB_USER=transporte_user
-DB_PASSWORD=contraseña_definida_en_el_script_sql
-DB_HOST=localhost
-DB_PORT=3306
-```
+1. Descargar el archivo .env.pdf entregado mediante la plataforma.
+2. Eliminar únicamente la extensión .pdf, dejando el nombre .env.
+3. Ubicar el archivo en la carpeta principal del proyecto, junto a manage.py.
+4. Comprobar que las variables coincidan con la configuración de MySQL.
 
-Para generar una clave secreta de Django:
+El archivo contiene las siguientes variables:
 
-```powershell
-python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
+| Variable | Descripción |
+|---|---|
+| DB_NAME | Nombre de la base de datos. |
+| DB_USER | Usuario de MySQL. |
+| DB_PASSWORD | Contraseña del usuario de MySQL. |
+| DB_HOST | Dirección del servidor de base de datos. |
+| DB_PORT | Puerto de conexión. |
+| SECRET_KEY | Clave secreta de Django. |
+| DEBUG | Configuración del modo de depuración. |
 
-Las variables deben coincidir con la configuración de MySQL.
+Las variables se obtienen mediante la librería python-decouple, evitando escribir directamente las credenciales en settings.py.
 
-El archivo `.env` corresponde a la configuración local del proyecto. No deben publicarse credenciales reales ni claves utilizadas en otros sistemas.
+El archivo .env se encuentra excluido del seguimiento de Git mediante .gitignore.
+
+Las credenciales de desarrollo están destinadas exclusivamente al entorno académico local y no deben utilizarse en producción.
 
 ### 3.6. Aplicar las migraciones
+
+Una vez configurada la conexión con MySQL, ejecutar:
 
 ```powershell
 python manage.py migrate
 ```
 
+Este comando crea las tablas necesarias para el funcionamiento de la aplicación.
+
 ### 3.7. Crear un superusuario
+
+Para acceder al sistema de gestión, se debe crear un superusuario de Django mediante el siguiente comando:
 
 ```powershell
 python manage.py createsuperuser
 ```
 
+El sistema solicitará:
+
+- Nombre de usuario.
+- Correo electrónico.
+- Contraseña.
+- Confirmación de contraseña.
+
+Las credenciales son definidas por la persona que realiza la instalación.
+
 El superusuario permite acceder al sistema de gestión y al panel administrativo de Django.
+
+Los usuarios registrados en una base de datos local no se transfieren automáticamente al clonar el repositorio.
 
 ### 3.8. Cargar datos de prueba
 
@@ -151,15 +184,17 @@ Para indicar una cantidad personalizada:
 python manage.py poblar_datos --cantidad 100
 ```
 
-El comando también dispone de la opción `--limpiar`, que elimina los datos anteriores antes de generar nuevos registros.
+El comando también dispone de la opción --limpiar.
 
-Esta opción debe utilizarse únicamente en una base de datos de prueba.
+Esta opción elimina registros existentes y debe utilizarse exclusivamente en una base de datos de prueba.
 
 ### 3.9. Comprobar el proyecto
 
 ```powershell
 python manage.py check
 ```
+
+Este comando permite comprobar la configuración general del proyecto.
 
 ### 3.10. Iniciar el servidor
 
@@ -188,6 +223,12 @@ WampServer debe mantenerse en ejecución durante el funcionamiento de la aplicac
 La página de bienvenida es de acceso público.
 
 Para utilizar las funcionalidades administrativas del sistema se requiere una cuenta autorizada.
+
+### 4.1. Inicio de sesión
+
+Para ingresar al sistema, se deben utilizar las credenciales del superusuario creado durante la instalación.
+
+Por seguridad, las credenciales no se muestran en el formulario de inicio de sesión ni se incluyen en este documento.
 
 ---
 
@@ -302,7 +343,7 @@ La creación y modificación de usuarios utilizan formularios separados para evi
 | TextInput | Ingreso de información textual. |
 | NumberInput | Ingreso de valores numéricos. |
 | EmailInput | Ingreso de correo electrónico. |
-| PasswordInput | Ingreso protegido de contraseñas. |
+| PasswordInput | Ingreso de contraseñas con caracteres ocultos. |
 | DateInput | Selección de fechas. |
 | DateTimeInput | Selección de fecha y hora. |
 | Select | Selección de opciones disponibles. |
@@ -367,7 +408,7 @@ El sistema incorpora autenticación mediante las herramientas nativas de Django.
 - La página de bienvenida es pública.
 - El formulario de autenticación permite iniciar sesión.
 - Las vistas CRUD requieren una sesión autenticada.
-- El acceso administrativo se encuentra restringido a superusuarios y usuarios con rol de administrador.
+- El acceso al CRUD web se encuentra restringido a superusuarios y usuarios con rol de administrador.
 - Los ViewSets de la API REST incorporan permisos de administrador.
 - El cierre de sesión se realiza mediante una solicitud POST.
 - Los formularios web incorporan protección CSRF.
@@ -383,7 +424,17 @@ También se impide que un administrador elimine su propia cuenta mediante el CRU
 
 Las operaciones de eliminación presentan una pantalla de confirmación antes de ejecutar la acción.
 
-El acceso de demostración corresponde exclusivamente a un entorno académico local.
+### 9.3. Protección de credenciales
+
+Las credenciales de conexión a la base de datos y la configuración sensible de Django se administran mediante variables de entorno.
+
+La librería python-decouple permite obtener estas variables desde el archivo .env.
+
+El archivo .env no forma parte de la versión actual del repositorio y se entrega mediante la plataforma de evaluación.
+
+Las credenciales de inicio de sesión no se muestran en las plantillas HTML.
+
+El proyecto está configurado para un entorno académico de desarrollo local. Para una implementación en producción se deben generar nuevas credenciales, revisar los permisos y desactivar el modo DEBUG.
 
 ---
 
@@ -443,21 +494,7 @@ Contenido JSON:
 }
 ```
 
-La solicitud debe realizarse con una cuenta autorizada y utilizar un nombre de ruta que no genere conflictos con los registros existentes.
-
-### 10.4. Formato de fechas de la API
-
-Fecha:
-
-```text
-30-05-2028
-```
-
-Fecha y hora:
-
-```text
-01-11-2026 08:00:00
-```
+La solicitud debe realizarse con una cuenta autorizada y utilizar datos que no generen conflictos con los registros existentes.
 
 ---
 
@@ -477,12 +514,13 @@ Este orden facilita la asignación de las relaciones necesarias para registrar v
 
 ---
 
-## 12. Estructura del proyecto
+## 12. Estructura del repositorio
 
 ```text
 Evaluacion-1-BACKEND/
 │
 ├── motor_django/
+│   ├── __init__.py
 │   ├── settings.py
 │   ├── urls.py
 │   ├── asgi.py
@@ -504,6 +542,7 @@ Evaluacion-1-BACKEND/
 │   │   │   └── login.html
 │   │   ├── bienvenida.html
 │   │   └── 404.html
+│   ├── __init__.py
 │   ├── admin.py
 │   ├── apps.py
 │   ├── forms.py
@@ -516,13 +555,14 @@ Evaluacion-1-BACKEND/
 ├── sql/
 │   └── bdgestion.sql
 │
-├── .env.example
 ├── .gitignore
 ├── manage.py
 ├── requirements.txt
-├── Manual_Gestion_Transporte_Final.pdf
+├── Manual_vistas.pdf
 └── readme.md
 ```
+
+El archivo .env y el entorno virtual GestionTransporte se mantienen localmente y no forman parte del repositorio.
 
 ---
 
@@ -567,21 +607,38 @@ Las operaciones fueron verificadas mediante las interfaces web y los registros H
 
 ## 14. Evidencias de la evaluación
 
-El documento de evidencias contiene las capturas del navegador, las URLs correspondientes y los registros del servidor Django.
+El documento de evidencias contiene 30 capturas del navegador y del servidor de desarrollo de Django.
 
-Las imágenes se encuentran acompañadas de explicaciones sobre las funcionalidades implementadas.
+Las imágenes se encuentran acompañadas de explicaciones sobre las funcionalidades implementadas, las solicitudes HTTP y los resultados obtenidos.
 
 [Ver Manual de Vistas y Evidencias en PDF](./Manual_vistas.pdf)
 
 ---
 
-## 15. Conclusión
+## 15. Archivos de entrega
+
+| Elemento | Ubicación |
+|---|---|
+| Código fuente | Repositorio de GitHub. |
+| README | Repositorio de GitHub. |
+| Script SQL original | sql/bdgestion.sql |
+| Script SQL para la evaluación | bdgestion.pdf, plataforma de evaluación. |
+| Variables de entorno | .env.pdf, plataforma de evaluación. |
+| Manual de vistas | Manual_vistas.pdf, repositorio y plataforma de evaluación. |
+
+Los archivos bdgestion.pdf y .env.pdf entregados mediante la plataforma conservan su contenido original. Únicamente se modifica o agrega la extensión .pdf según las instrucciones de entrega.
+
+---
+
+## 16. Conclusión
 
 El desarrollo del sistema de gestión de transporte permitió complementar la API REST existente mediante interfaces web funcionales y operaciones CRUD implementadas con herramientas nativas de Django.
 
 La incorporación de formularios personalizados, vistas basadas en clases, mecanismos de autenticación y navegación permite centralizar la administración de las entidades que componen el sistema.
 
 La aplicación conserva las funcionalidades de las evaluaciones anteriores y proporciona una interfaz que facilita la gestión de los registros almacenados en MySQL.
+
+La separación de las variables de entorno y el código fuente permite mantener una configuración independiente para cada instalación del proyecto.
 
 ---
 
