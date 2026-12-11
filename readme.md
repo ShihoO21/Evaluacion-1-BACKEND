@@ -1,13 +1,12 @@
-
 # Sistema de Gestión de Transporte
 
-## Evaluación N.° 3 - Programación Backend
+## Evaluación N.° 4 - Programación Backend: autenticación, autorización y documentación API
 
 Sistema web desarrollado con Django y Django REST Framework para centralizar y digitalizar los procesos administrativos de una empresa de transporte.
 
 La aplicación permite gestionar usuarios, conductores, vehículos, rutas, viajes, historial de cambios de estado e incidencias mediante una interfaz web y una API REST.
 
-Esta tercera evaluación incorpora un CRUD web completo mediante vistas basadas en clases (CBV), formularios personalizados, autenticación de usuarios y navegación entre las diferentes secciones del sistema, manteniendo las funcionalidades desarrolladas en las evaluaciones anteriores.
+La tercera evaluación incorporó un CRUD web completo mediante vistas basadas en clases (CBV), formularios personalizados, autenticación de usuarios y navegación entre las diferentes secciones del sistema, manteniendo las funcionalidades desarrolladas en las evaluaciones anteriores. La actualización actual incorpora autorización por grupos y permisos, interfaces adaptadas al usuario y documentación OpenAPI mediante Swagger y ReDoc.
 
 ---
 
@@ -16,6 +15,8 @@ Esta tercera evaluación incorpora un CRUD web completo mediante vistas basadas 
 - Python.
 - Django.
 - Django REST Framework.
+- drf-spectacular.
+- drf-spectacular-sidecar.
 - MySQL 8.
 - WampServer.
 - PyMySQL.
@@ -78,7 +79,7 @@ Posteriormente, ejecutar nuevamente el comando de activación.
 ### 3.3. Instalar las dependencias
 
 ```powershell
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### 3.4. Configurar MySQL
@@ -120,6 +121,8 @@ Para configurar la aplicación:
 2. Eliminar únicamente la extensión .pdf, dejando el nombre .env.
 3. Ubicar el archivo en la carpeta principal del proyecto, junto a manage.py.
 4. Comprobar que las variables coincidan con la configuración de MySQL.
+
+Como alternativa en una instalación nueva, copiar `.env.example` a `.env` y completar la clave secreta y las credenciales locales de MySQL. La plantilla pública no contiene las claves originales.
 
 El archivo contiene las siguientes variables:
 
@@ -167,6 +170,16 @@ El sistema solicitará:
 Las credenciales son definidas por la persona que realiza la instalación.
 
 El superusuario permite acceder al sistema de gestión y al panel administrativo de Django.
+
+Para reproducir las pruebas de autorización en una instalación nueva:
+
+1. Iniciar el servidor y acceder a `/admin/` con el superusuario.
+2. En Groups, crear el grupo `Consultores` y asignarle los permisos `view` de las siete entidades de Transporte.
+3. Crear el grupo `Operadores`. Asignar los permisos `view` de las siete entidades, más `add` y `change` de conductores, vehículos, rutas, viajes, historial de estado de viajes e incidencias. No asignar permisos `delete` ni permisos de creación o modificación de usuarios.
+4. En Users, crear las cuentas de prueba `consultor` y `operador`, definiendo contraseñas locales propias. Asignar cada cuenta a su grupo correspondiente y mantenerlas sin privilegios de superusuario ni de personal administrativo (`is_staff`).
+5. Iniciar sesión en `/login/` con cada cuenta para comprobar los permisos. No asignar el rol ADMIN a las cuentas restringidas.
+
+Los permisos se comprueban en el servidor; las etiquetas de los grupos facilitan su gestión.
 
 Los usuarios registrados en una base de datos local no se transfieren automáticamente al clonar el repositorio.
 
@@ -219,6 +232,9 @@ WampServer debe mantenerse en ejecución durante el funcionamiento de la aplicac
 | Sistema de gestión | http://127.0.0.1:8000/transporte/gestion/vehiculos/ |
 | API REST | http://127.0.0.1:8000/transporte/ |
 | Administración Django | http://127.0.0.1:8000/admin/ |
+| ReDoc | http://127.0.0.1:8000/api/redoc/ |
+| Swagger | http://127.0.0.1:8000/api/swagger/ |
+| Esquema OpenAPI | http://127.0.0.1:8000/api/schema/ |
 
 La página de bienvenida es de acceso público.
 
@@ -226,7 +242,7 @@ Para utilizar las funcionalidades administrativas del sistema se requiere una cu
 
 ### 4.1. Inicio de sesión
 
-Para ingresar al sistema, se deben utilizar las credenciales del superusuario creado durante la instalación.
+Para ingresar al sistema, se deben utilizar las credenciales de una cuenta autorizada, creada durante la instalación o desde el panel administrativo.
 
 Por seguridad, las credenciales no se muestran en el formulario de inicio de sesión ni se incluyen en este documento.
 
@@ -367,7 +383,7 @@ También se utilizan las validaciones correspondientes a los modelos y formulari
 
 La interfaz web se encuentra desarrollada mediante HTML, CSS y Bootstrap.
 
-Se utiliza un menú lateral que permite acceder a las siete entidades, la API REST y el panel administrativo.
+Se utiliza un menú lateral que muestra los módulos según los permisos de visualización del usuario. El enlace al panel administrativo se muestra a usuarios con `is_staff`. Los botones de creación, edición y eliminación se muestran según los permisos efectivos de cada modelo.
 
 Las operaciones disponibles incluyen:
 
@@ -386,6 +402,7 @@ El sistema incorpora mensajes de confirmación para informar cuando un registro 
 | Archivo | Funcionalidad |
 |---|---|
 | bienvenida.html | Página pública principal. |
+| 403.html | Página personalizada de acceso denegado. |
 | crud/base.html | Diseño general y menú de navegación. |
 | crud/lista.html | Listado de registros. |
 | crud/detalle.html | Información individual de un registro. |
@@ -408,15 +425,30 @@ El sistema incorpora autenticación mediante las herramientas nativas de Django.
 - La página de bienvenida es pública.
 - El formulario de autenticación permite iniciar sesión.
 - Las vistas CRUD requieren una sesión autenticada.
-- El acceso al CRUD web se encuentra restringido a superusuarios y usuarios con rol de administrador.
-- Los ViewSets de la API REST incorporan permisos de administrador.
+- El CRUD web utiliza `LoginRequiredMixin` y `PermissionRequiredMixin` para comprobar autenticación y permisos por modelo.
+- Los ViewSets utilizan `PermisoPorGrupo` para comprobar los permisos correspondientes al método HTTP. En la implementación actual de la API, los superusuarios y el rol ADMIN tienen acceso directo.
+- La interfaz utiliza las variables `puede_crear`, `puede_editar` y `puede_eliminar` para controlar los botones. Ocultar controles no sustituye la autorización del backend.
+- El acceso web denegado a un usuario autenticado devuelve HTTP 403 y utiliza la plantilla personalizada cuando corresponde.
 - El cierre de sesión se realiza mediante una solicitud POST.
 - Los formularios web incorporan protección CSRF.
 - Las contraseñas creadas mediante UsuarioForm utilizan el sistema de hash de Django.
 
 Cuando un usuario intenta acceder al CRUD sin iniciar sesión, el sistema lo redirige al formulario de autenticación.
 
-### 9.2. Integridad de los registros
+### 9.2. Grupos y permisos
+
+Los grupos y permisos se administran mediante Django Admin. La siguiente matriz corresponde a las pruebas del recurso Conductores; los demás módulos dependen de los permisos asignados a cada cuenta.
+
+| Operación | Administrador de prueba | Operador | Consultor |
+|---|---|---|---|
+| Consultar (`view`) | Sí | Sí | Sí |
+| Crear (`add`) | Sí | Sí | No |
+| Modificar (`change`) | Sí | Sí | No |
+| Eliminar (`delete`) | Sí | No | No |
+
+El consultor es una cuenta de prueba de solo lectura; no implica la creación de un nuevo valor en el campo de rol del modelo Usuario.
+
+### 9.3. Integridad de los registros
 
 Las vistas de eliminación gestionan los errores asociados a relaciones protegidas mediante ProtectedError.
 
@@ -424,7 +456,7 @@ También se impide que un administrador elimine su propia cuenta mediante el CRU
 
 Las operaciones de eliminación presentan una pantalla de confirmación antes de ejecutar la acción.
 
-### 9.3. Protección de credenciales
+### 9.4. Protección de credenciales
 
 Las credenciales de conexión a la base de datos y la configuración sensible de Django se administran mediante variables de entorno.
 
@@ -498,6 +530,20 @@ La solicitud debe realizarse con una cuenta autorizada y utilizar datos que no g
 
 ---
 
+### 10.4. Documentación OpenAPI
+
+La documentación se genera mediante drf-spectacular. Swagger permite consultar los endpoints y ejecutar solicitudes de prueba con una cuenta autorizada. ReDoc presenta la descripción de los recursos, parámetros y esquemas de la API.
+
+ReDoc: http://127.0.0.1:8000/api/redoc/
+
+Swagger: http://127.0.0.1:8000/api/swagger/
+
+Esquema OpenAPI: http://127.0.0.1:8000/api/schema/
+
+Se utilizó drf-spectacular con drf-spectacular-sidecar como alternativa a drf-yasg. La documentación no reemplaza las comprobaciones de permisos del servidor.
+
+---
+
 ## 11. Orden recomendado para crear registros
 
 Debido a las relaciones entre las entidades, se recomienda crear los registros en el siguiente orden:
@@ -541,6 +587,7 @@ Evaluacion-1-BACKEND/
 │   │   │   ├── confirmar_eliminar.html
 │   │   │   └── login.html
 │   │   ├── bienvenida.html
+│   │   ├── 403.html
 │   │   └── 404.html
 │   ├── __init__.py
 │   ├── admin.py
@@ -555,10 +602,12 @@ Evaluacion-1-BACKEND/
 ├── sql/
 │   └── bdgestion.sql
 │
+├── .env.example
 ├── .gitignore
 ├── manage.py
 ├── requirements.txt
 ├── Manual_vistas.pdf
+├── manualdevistaseva4.pdf
 └── readme.md
 ```
 
@@ -601,17 +650,36 @@ Las operaciones fueron verificadas mediante las interfaces web y los registros H
 | Código | Descripción |
 |---|---|
 | 200 | Solicitud procesada correctamente. |
+| 201 | Registro creado mediante la API. |
+| 204 | Registro eliminado correctamente mediante la API. |
 | 302 | Redirección después de una operación o autenticación. |
+| 403 | Acceso denegado por permisos. |
+| 404 | Recurso no encontrado. |
+
+### 13.3. Pruebas de autorización mediante Swagger
+
+Las pruebas manuales se realizaron sobre `/transporte/conductores/` y sus rutas de detalle.
+
+| Método | Administrador | Operador | Consultor |
+|---|---|---|---|
+| GET | 200 | 200 | 200 |
+| POST | 201 | 201 | 403 |
+| PUT | 200 | 200 | 403 |
+| PATCH | 200 | 200 | 403 |
+| DELETE | 204 | 403 | 403 |
+
+Después de eliminar un registro con la cuenta administradora, se realizó una consulta individual que devolvió 404. También se comprobó la visibilidad de los botones del CRUD con las tres cuentas de prueba.
 
 ---
 
 ## 14. Evidencias de la evaluación
 
-El documento de evidencias contiene 30 capturas del navegador y del servidor de desarrollo de Django.
+El manual actualizado reúne las evidencias del navegador, el servidor de desarrollo, la administración de grupos y permisos, los accesos autorizados y denegados, Swagger y ReDoc. El manual de la evaluación 4 contiene 36 páginas y 54 figuras de evidencia.
 
 Las imágenes se encuentran acompañadas de explicaciones sobre las funcionalidades implementadas, las solicitudes HTTP y los resultados obtenidos.
 
-[Ver Manual de Vistas y Evidencias en PDF](./Manual_vistas.pdf)
+- [Manual de vistas - Evaluación 3](./Manual_vistas.pdf)
+- [Manual de vistas y evidencias - Evaluación 4](./manualdevistaseva4.pdf)
 
 ---
 
@@ -624,7 +692,9 @@ Las imágenes se encuentran acompañadas de explicaciones sobre las funcionalida
 | Script SQL original | sql/bdgestion.sql |
 | Script SQL para la evaluación | bdgestion.pdf, plataforma de evaluación. |
 | Variables de entorno | .env.pdf, plataforma de evaluación. |
-| Manual de vistas | Manual_vistas.pdf, repositorio y plataforma de evaluación. |
+| Plantilla de variables de entorno | .env.example, repositorio. |
+| Manual de vistas - Evaluación 3 | Manual_vistas.pdf, repositorio. |
+| Manual de vistas - Evaluación 4 | manualdevistaseva4.pdf, repositorio y plataforma de evaluación. |
 
 Los archivos bdgestion.pdf y .env.pdf entregados mediante la plataforma conservan su contenido original. Únicamente se modifica o agrega la extensión .pdf según las instrucciones de entrega.
 
@@ -638,14 +708,14 @@ La incorporación de formularios personalizados, vistas basadas en clases, mecan
 
 La aplicación conserva las funcionalidades de las evaluaciones anteriores y proporciona una interfaz que facilita la gestión de los registros almacenados en MySQL.
 
-La separación de las variables de entorno y el código fuente permite mantener una configuración independiente para cada instalación del proyecto.
+La separación de las variables de entorno y el código fuente permite mantener una configuración independiente para cada instalación del proyecto. La actualización incorpora control de acceso por permisos, una interfaz adaptada a cada cuenta y documentación interactiva de la API.
 
 ---
 
 ## Autor
 
-**Estudiante:** Sebastian Parra
+**Estudiante:** Sebastián Parra
 **Asignatura:** Programación Backend
 **Docente:** Erick Bailey Rebolledo
-**Evaluación:** N.° 3 - CRUD manual y navegación dentro de la aplicación.
-**Fecha:** 27 de noviembre de 2026.
+**Evaluación:** N.° 4 - Autenticación, autorización y documentación API.
+**Fecha:** 11 de diciembre de 2026.
