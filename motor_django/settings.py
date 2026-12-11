@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -140,8 +142,19 @@ REST_FRAMEWORK = {
     'DATETIME_INPUT_FORMATS': ['%d-%m-%Y %H:%M:%S', '%d-%m-%Y', 'iso-8601'],
     'DATE_FORMAT': '%d-%m-%Y',
     'DATE_INPUT_FORMATS': ['%d-%m-%Y', 'iso-8601'],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/transporte/gestion/vehiculos/'
 LOGOUT_REDIRECT_URL = '/'
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API REST - Gestión de Transporte',
+    'DESCRIPTION': 'API para la administración de usuarios, conductores, vehículos, rutas, viajes e incidencias.',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SWAGGER_UI_DIST': 'SIDECAR',
+    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
+    'REDOC_DIST': 'SIDECAR',
+}

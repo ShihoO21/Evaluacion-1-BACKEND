@@ -1,9 +1,7 @@
-
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models.deletion import ProtectedError
 
 from django.views.generic import (
@@ -44,9 +42,40 @@ class PermisoAdministrador(BasePermission):
             )
         )
 
+class PermisoPorGrupo(BasePermission):
 
+    def has_permission(self, request, view):
+        usuario = request.user
+
+        if not usuario.is_authenticated:
+            return False
+
+        if usuario.is_superuser or usuario.rol == models.Usuario.Rol.ADMIN:
+            return True
+
+        modelo = view.queryset.model
+        app = modelo._meta.app_label
+        nombre = modelo._meta.model_name
+
+        permisos = {
+            'GET': 'view',
+            'HEAD': 'view',
+            'OPTIONS': 'view',
+            'POST': 'add',
+            'PUT': 'change',
+            'PATCH': 'change',
+            'DELETE': 'delete',
+        }
+
+        accion = permisos.get(request.method)
+
+        if accion is None:
+            return False
+
+        return usuario.has_perm(f'{app}.{accion}_{nombre}')
+    
 class ViewSetProtegido(viewsets.ModelViewSet):
-    permission_classes = [PermisoAdministrador]
+    permission_classes = [PermisoPorGrupo]
 
 
 # ==========================================
@@ -92,22 +121,17 @@ class IncidenciaViewSet(ViewSetProtegido):
 # CONFIGURACION GENERAL DEL CRUD WEB
 # ==========================================
 
-class CRUDMixin(LoginRequiredMixin):
+class CRUDMixin(LoginRequiredMixin, PermissionRequiredMixin):
     login_url = '/login/'
     entidad = ''
     titulo = ''
     campos_lista = []
 
-    def dispatch(self, request, *args, **kwargs):
+    permiso_accion = 'view'
 
-        if request.user.is_authenticated:
-
-            if not request.user.is_superuser:
-
-                if request.user.rol != models.Usuario.Rol.ADMIN:
-                    raise PermissionDenied
-
-        return super().dispatch(request, *args, **kwargs)
+    def get_permission_required(self):
+        meta = self.model._meta
+        return (f'{meta.app_label}.{self.permiso_accion}_{meta.model_name}',)
 
     def get_success_url(self):
         return reverse(f'{self.entidad}_lista')
@@ -150,6 +174,21 @@ class CRUDMixin(LoginRequiredMixin):
         contexto['titulo'] = self.titulo
         contexto['entidad'] = self.entidad
 
+        meta = self.model._meta
+        usuario = self.request.user
+
+        contexto['puede_crear'] = usuario.has_perm(
+            f'{meta.app_label}.add_{meta.model_name}'
+        )
+
+        contexto['puede_editar'] = usuario.has_perm(
+            f'{meta.app_label}.change_{meta.model_name}'
+        )
+
+        contexto['puede_eliminar'] = usuario.has_perm(
+            f'{meta.app_label}.delete_{meta.model_name}'
+        )
+
         contexto['url_lista'] = reverse(
             f'{self.entidad}_lista'
         )
@@ -187,6 +226,8 @@ class CRUDMixin(LoginRequiredMixin):
 # ==========================================
 
 class ListaBase(CRUDMixin, ListView):
+
+    permiso_accion = 'view'
 
     template_name = 'crud/lista.html'
     context_object_name = 'registros'
@@ -233,11 +274,15 @@ class ListaBase(CRUDMixin, ListView):
 
 class DetalleBase(CRUDMixin, DetailView):
 
+    permiso_accion = 'view'
+
     template_name = 'crud/detalle.html'
     context_object_name = 'registro'
 
 
 class CrearBase(CRUDMixin, CreateView):
+
+    permiso_accion = 'add'
 
     template_name = 'crud/formulario.html'
 
@@ -262,6 +307,8 @@ class CrearBase(CRUDMixin, CreateView):
 
 class EditarBase(CRUDMixin, UpdateView):
 
+    permiso_accion = 'change'
+
     template_name = 'crud/formulario.html'
 
     def get_context_data(self, **kwargs):
@@ -284,6 +331,8 @@ class EditarBase(CRUDMixin, UpdateView):
 
 
 class EliminarBase(CRUDMixin, DeleteView):
+
+    permiso_accion = 'delete'
 
     template_name = 'crud/confirmar_eliminar.html'
 

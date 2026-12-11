@@ -54,29 +54,29 @@
 <body>
 
 <nav class="navbar navbar-dark bg-dark px-4">
+
     <a class="navbar-brand" href="/">
         Gestión de Transporte
     </a>
 
-   
-<div class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
 
-    <span class="text-white">
-        Usuario: {{ request.user.username }}
-    </span>
+        <span class="text-white">
+            Usuario: {{ request.user.username }}
+        </span>
 
-    <form method="post" action="{% url 'logout' %}">
+        <form method="post" action="{% url 'logout' %}">
 
-        {% csrf_token %}
+            {% csrf_token %}
 
-        <button type="submit"
-                class="btn btn-outline-light btn-sm">
-            Cerrar sesión
-        </button>
+            <button type="submit"
+                    class="btn btn-outline-light btn-sm">
+                Cerrar sesión
+            </button>
 
-    </form>
+        </form>
 
-</div>
+    </div>
 
 </nav>
 
@@ -91,45 +91,64 @@
 
             <a href="/">Inicio</a>
 
-            <a href="{% url 'usuario_lista' %}">
-                Usuarios
-            </a>
+            {% if perms.transporte.view_usuario %}
+                <a href="{% url 'usuario_lista' %}">
+                    Usuarios
+                </a>
+            {% endif %}
 
-            <a href="{% url 'conductor_lista' %}">
-                Conductores
-            </a>
+            {% if perms.transporte.view_conductor %}
+                <a href="{% url 'conductor_lista' %}">
+                    Conductores
+                </a>
+            {% endif %}
 
-            <a href="{% url 'vehiculo_lista' %}">
-                Vehículos
-            </a>
+            {% if perms.transporte.view_vehiculo %}
+                <a href="{% url 'vehiculo_lista' %}">
+                    Vehículos
+                </a>
+            {% endif %}
 
-            <a href="{% url 'ruta_lista' %}">
-                Rutas
-            </a>
+            {% if perms.transporte.view_ruta %}
+                <a href="{% url 'ruta_lista' %}">
+                    Rutas
+                </a>
+            {% endif %}
 
-            <a href="{% url 'viaje_lista' %}">
-                Viajes
-            </a>
+            {% if perms.transporte.view_viaje %}
+                <a href="{% url 'viaje_lista' %}">
+                    Viajes
+                </a>
+            {% endif %}
 
-            <a href="{% url 'historial_lista' %}">
-                Historial de viajes
-            </a>
+            {% if perms.transporte.view_historialestadoviaje %}
+                <a href="{% url 'historial_lista' %}">
+                    Historial de viajes
+                </a>
+            {% endif %}
 
-            <a href="{% url 'incidencia_lista' %}">
-                Incidencias
-            </a>
+            {% if perms.transporte.view_incidencia %}
+                <a href="{% url 'incidencia_lista' %}">
+                    Incidencias
+                </a>
+            {% endif %}
 
             <hr class="text-white">
 
-            <a href="/transporte/">API REST</a>
+            {% if request.user.is_authenticated %}
+                <a href="/transporte/">API REST</a>
+            {% endif %}
 
-            <a href="/admin/">Administración</a>
+            {% if request.user.is_staff %}
+                <a href="/admin/">Administración</a>
+            {% endif %}
 
         </aside>
 
         <main class="col-md-9 col-lg-10 contenido">
 
             {% for message in messages %}
+
                 <div class="alert
                     {% if message.tags == 'error' %}
                         alert-danger
@@ -146,6 +165,7 @@
                     </button>
 
                 </div>
+
             {% endfor %}
 
             {% block contenido %}

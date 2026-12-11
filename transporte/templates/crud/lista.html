@@ -15,9 +15,11 @@
         </p>
     </div>
 
-    <a href="{{ url_crear }}" class="btn btn-primary">
-        + Nuevo registro
-    </a>
+    {% if puede_crear %}
+        <a href="{{ url_crear }}" class="btn btn-primary">
+            + Nuevo registro
+        </a>
+    {% endif %}
 
 </div>
 
@@ -55,15 +57,19 @@
                                     Ver
                                 </a>
 
-                                <a href="{{ fila.editar }}"
-                                   class="btn btn-warning btn-sm">
-                                    Editar
-                                </a>
+                                {% if puede_editar %}
+                                    <a href="{{ fila.editar }}"
+                                       class="btn btn-warning btn-sm">
+                                        Editar
+                                    </a>
+                                {% endif %}
 
-                                <a href="{{ fila.eliminar }}"
-                                   class="btn btn-danger btn-sm">
-                                    Eliminar
-                                </a>
+                                {% if puede_eliminar %}
+                                    <a href="{{ fila.eliminar }}"
+                                       class="btn btn-danger btn-sm">
+                                        Eliminar
+                                    </a>
+                                {% endif %}
 
                             </td>
 

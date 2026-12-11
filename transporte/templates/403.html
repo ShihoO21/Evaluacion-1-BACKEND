@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 - Acceso denegado</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            color: #212529;
+        }
+
+        header {
+            background: #212529;
+            color: white;
+            padding: 20px 35px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        main {
+            min-height: calc(100vh - 125px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .error-card {
+            background: white;
+            max-width: 620px;
+            width: 100%;
+            padding: 45px 30px;
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+
+        .error-icon {
+            width: 100px;
+            height: 100px;
+            background: #fce8e8;
+            color: #dc3545;
+            border-radius: 50%;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .error-code {
+            font-size: 76px;
+            font-weight: bold;
+            color: #dc3545;
+            margin: 20px 0 0;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin: 10px 0 20px;
+        }
+
+        p {
+            color: #6c757d;
+            line-height: 1.6;
+        }
+
+        .user-info {
+            background: #f1f5f9;
+            padding: 14px;
+            border-radius: 8px;
+            margin: 25px 0;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 22px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: #0d6efd;
+            color: white;
+            border: 1px solid #0d6efd;
+        }
+
+        .btn-primary:hover {
+            background: #0b5ed7;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #495057;
+            border: 1px solid #adb5bd;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        footer {
+            text-align: center;
+            color: #6c757d;
+            padding: 15px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    Sistema de Gestión de Transporte
+</header>
+
+<main>
+    <section class="error-card">
+
+        <div class="error-icon">
+            <svg width="55" height="55" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor"
+                 stroke-width="1.6"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+                <rect x="9" y="10" width="6" height="6" rx="1"/>
+                <path d="M10 10V8a2 2 0 0 1 4 0v2"/>
+
+            </svg>
+        </div>
+
+        <div class="error-code">403</div>
+
+        <h1>Acceso denegado</h1>
+
+        <p>
+            No tienes los permisos necesarios para realizar
+            esta acción dentro del sistema.
+        </p>
+
+        <p>
+            Si necesitas acceder a esta funcionalidad,
+            comunícate con el administrador.
+        </p>
+
+        {% if user.is_authenticated %}
+        <div class="user-info">
+            Usuario actual:
+            <strong>{{ user.username }}</strong>
+        </div>
+        {% endif %}
+
+        <div class="buttons">
+            <a href="/" class="btn btn-primary">
+                Volver al inicio
+            </a>
+
+            <button class="btn btn-secondary"
+                    onclick="window.history.back()">
+                Regresar
+            </button>
+        </div>
+
+    </section>
+</main>
+
+<footer>
+    Sistema de Gestión de Transporte |
+    Seguridad y control de acceso
+</footer>
+
+</body>
+</html>
